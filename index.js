@@ -1,13 +1,13 @@
 /**
- * Anima 番外隔离 (Anima Side-Story Guard) v1.2.0
+ * Anima 番外隔离 (Anima Side-Story Guard) v1.3.0
  *
  * 核心能力（完全独立插件，不改动 Anima 任何源码文件）：
- * 1. 每层 User 楼与 Char 楼的「头（顶部操作区）」和「尾（楼层底端）」均配有轻量支线隔离按钮：
- *    - 仅切换该轮（User + Char 一对楼层）的隔离状态，翻旧楼补标绝不误触连续番外模式。
- *    - 刚发完 User 番外、Char 还在生成时顺手点击 User 楼按钮，回复出来后会自动继承本轮番外标记并拦截状态更新。
- * 2. 与「折页」插件自动同排融合：
- *    - 当楼层底部存在折页底栏 (.zheye-floor-bar--bottom) 时，自动将本插件尾部控件合并进同一行，绝不占两行。
- * 3. 快速回复栏提供「番外模式」总开关（支持在管理面板中自由选择显示或隐藏）：
+ * 1. 每层 User 楼与 Char 楼的「头（顶部操作区）」和「尾（楼层底端）」均仅放一枚极简小分支图标：
+ *    - 零多余文字、零边框套框，点击即可切换本轮（User + Char 一对楼层）的隔离状态。
+ *    - 刚发完 User 番外、Char 还在生成时顺手点一下 User 楼小分支，回复出来后自动继承本轮隔离并拦截状态更新。
+ * 2. 与「折页」楼底按钮同排无痕融合：
+ *    - 当楼底存在折页容器 (.zheye-floor-bar--bottom) 时，直接将小分支图标并入同一行，不占两行。
+ * 3. 快速回复栏提供「番外模式」总开关（可在管理面板自由隐藏）：
  *    - 开启后新对话自动标为番外并跳过状态更新；关闭后完全走正常主线，绝不拦截。
  * 4. 主线状态无缝继承 & 补标可逆：
  *    - 回到主线后，Anima 的 findBaseStatus / getIncrementalChatContext / {{ANIMA_BASE_STATUS}} / GC 状态清洗会自动跳过番外楼层，直接衔接番外前最近一层主线的 anima_data。
@@ -20,7 +20,7 @@
     if (window.__ANIMA_FANWAI_GUARD_LOADED__) return;
     window.__ANIMA_FANWAI_GUARD_LOADED__ = true;
 
-    const VERSION = '1.2.0';
+    const VERSION = '1.3.0';
     const LOG_PREFIX = '[Anima 番外隔离]';
     const EXTRA_FLAG = 'anima_fanwai';
     const EXTRA_BACKUP = 'anima_fanwai_backup';
@@ -29,19 +29,18 @@
 
     const DEFAULT_SETTINGS = {
         show_qr_button: true,
-        show_banner: true,
         show_tail_button: true,
         merge_with_zheye: true,
     };
 
-    // 平行支线图标：主干直行 + 柔和分叉至平行节点，代表「独立于主线的番外支线」
+    // 极简小分支图标：主干直行 + 柔和分叉
     const BRANCH_SVG = `
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85"
              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <line x1="6" y1="4" x2="6" y2="20"/>
-            <circle cx="6" cy="6" r="2.2"/>
-            <circle cx="18" cy="10" r="2.2"/>
-            <path d="M6 16c0-4.2 3.2-6 9.8-6"/>
+            <line x1="6" y1="3.5" x2="6" y2="15.5"/>
+            <circle cx="18" cy="6" r="2.4"/>
+            <circle cx="6" cy="18" r="2.4"/>
+            <path d="M18 8.4a9 9 0 0 1-9 9"/>
         </svg>`;
 
     // 运行态缓存
@@ -108,7 +107,7 @@
 
     function notify(msg, type = 'info') {
         if (window.toastr && typeof window.toastr[type] === 'function') {
-            window.toastr[type](msg, 'Anima 番外隔离', { timeOut: 2800 });
+            window.toastr[type](msg, 'Anima 番外隔离', { timeOut: 2600 });
         } else {
             console.log(LOG_PREFIX, msg);
         }
@@ -144,9 +143,9 @@
         refreshModalIfOpen();
 
         if (enabled) {
-            notify('已进入番外隔离：后续新对话将自动划入番外支线，跳过 Anima 总结与状态', 'info');
+            notify('已开启连续番外：后续新对话将自动跳过 Anima 总结与状态', 'info');
         } else {
-            notify('已退出番外隔离：新对话已回归主线，状态与总结照常运行', 'success');
+            notify('已关闭连续番外：新对话恢复主线记录', 'success');
         }
         return true;
     }
@@ -412,11 +411,11 @@
             refreshModalIfOpen();
 
             if (cleared && hasLaterMainStatusFloor(aiIdx)) {
-                notify(`已将 ${rangeLabel} 划入番外支线并备份清除状态；若后续主线楼层受影响，可手动刷新一次状态`, 'info');
+                notify(`${rangeLabel} 已划入支线并备份清除状态；若后续主线受影响可手动刷新一次状态`, 'info');
             } else if (cleared) {
-                notify(`已将 ${rangeLabel} 划入番外支线并清除本楼状态，下次主线将自动续接番外前状态`, 'success');
+                notify(`${rangeLabel} 已划入支线并清除本楼状态，下轮主线将自动续接番外前状态`, 'success');
             } else {
-                notify(`已将 ${rangeLabel} 划入番外支线，Anima 将跳过此轮`, 'success');
+                notify(`${rangeLabel} 已划入支线，Anima 将跳过此轮`, 'success');
             }
         } else {
             const restored = await restoreFloorStatusFromBackup(aiIdx);
@@ -426,9 +425,9 @@
             refreshModalIfOpen();
 
             if (restored) {
-                notify(`已将 ${rangeLabel} 解除隔离并还原原有状态数据`, 'success');
+                notify(`${rangeLabel} 已恢复主线并还原状态数据`, 'success');
             } else {
-                notify(`已将 ${rangeLabel} 解除隔离，重新纳入主线记录`, 'success');
+                notify(`${rangeLabel} 已恢复主线`, 'success');
             }
         }
     }
@@ -460,9 +459,9 @@
             : `#${userIdx}`;
 
         if (nextState) {
-            notify(`已将 ${label} 划入番外支线，本轮生成完成后将自动跳过记忆与状态`, 'success');
+            notify(`${label} 已划入支线，本轮回复生成后将自动跳过记忆与状态`, 'success');
         } else {
-            notify(`已将 ${label} 解除番外隔离`, 'info');
+            notify(`${label} 已恢复主线`, 'info');
         }
     }
 
@@ -646,7 +645,7 @@
         btn.className = 'qr--button menu_button interactable';
         btn.setAttribute('role', 'button');
         btn.setAttribute('tabindex', '0');
-        btn.innerHTML = `<span class="afw-qr-icon">${BRANCH_SVG}</span><span class="afw-label">番外模式</span><span class="afw-dot"></span>`;
+        btn.innerHTML = `<span class="afw-qr-icon">${BRANCH_SVG}</span><span class="afw-label">番外</span>`;
 
         const handleToggle = (e) => {
             e.preventDefault();
@@ -668,11 +667,11 @@
         btn.classList.toggle('is-active', active);
         const label = btn.querySelector('.afw-label');
         if (label) {
-            label.textContent = active ? '番外隔离中' : '番外模式';
+            label.textContent = active ? '番外中' : '番外';
         }
         btn.title = active
-            ? '连续番外隔离已开启，点击退出并回到主线记录'
-            : '开启连续番外隔离，后续新对话将自动跳过 Anima 记忆与状态';
+            ? '连续番外模式已开启，点击关闭回归主线'
+            : '开启连续番外模式，后续新对话将自动跳过 Anima 总结与状态';
     }
 
     function ensureQrToggleMounted() {
@@ -734,74 +733,35 @@
     }
 
     // ---------------------------------------------------------
-    // 6. UI 挂载：每层楼头尾双按钮 + 「折页」同排自动融合
+    // 6. UI 挂载：每层楼头尾纯小分支图标 + 与「折页」同排合并
     // ---------------------------------------------------------
 
-    function buildTailSlotContent(slot, idx, isUser, marked, settings, chat) {
-        const useBanner = marked && !isUser && settings.show_banner !== false;
-        slot.classList.toggle('is-banner', useBanner);
+    function createTailIconButton() {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'anima-fw-tail-btn';
+        btn.innerHTML = BRANCH_SVG;
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const curId = Number(btn.closest('.mes')?.getAttribute('mesid'));
+            if (!Number.isInteger(curId) || curId <= 0) return;
+            const curMsg = getChat()[curId];
+            if (isUserMessage(curMsg)) {
+                void toggleFromUserFloor(curId);
+            } else {
+                void toggleRoundFanwai(curId);
+            }
+        });
+        return btn;
+    }
 
-        if (useBanner) {
-            const userIndices = findPairedUserIndices(chat, idx).filter((u) => isFloorFanwai(u));
-            const rangeText = userIndices.length > 0 ? `#${userIndices[0]}–#${idx}` : `#${idx}`;
-
-            let banner = slot.querySelector('.anima-fw-banner');
-            if (!banner) {
-                slot.innerHTML = `
-                    <div class="anima-fw-banner">
-                        <div class="anima-fw-banner-left">
-                            <span class="anima-fw-banner-icon">${BRANCH_SVG}</span>
-                            <span class="anima-fw-banner-text"></span>
-                        </div>
-                        <button type="button" class="anima-fw-restore-btn">回主线</button>
-                    </div>
-                `;
-                banner = slot.querySelector('.anima-fw-banner');
-                banner.querySelector('.anima-fw-restore-btn').addEventListener('click', (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    const curId = Number(slot.closest('.mes')?.getAttribute('mesid'));
-                    if (Number.isInteger(curId) && curId > 0) {
-                        void toggleRoundFanwai(curId, false);
-                    }
-                });
-            }
-            const textEl = banner.querySelector('.anima-fw-banner-text');
-            if (textEl) {
-                textEl.innerHTML = `<strong>番外支线 ${rangeText}</strong> · 已从 Anima 隔离`;
-            }
-        } else {
-            let tailBtn = slot.querySelector('.anima-fw-tail-btn');
-            if (!tailBtn) {
-                slot.innerHTML = `
-                    <button type="button" class="anima-fw-tail-btn">
-                        ${BRANCH_SVG}
-                        <span class="anima-fw-tail-label"></span>
-                    </button>
-                `;
-                tailBtn = slot.querySelector('.anima-fw-tail-btn');
-                tailBtn.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    const curId = Number(slot.closest('.mes')?.getAttribute('mesid'));
-                    if (!Number.isInteger(curId) || curId <= 0) return;
-                    const curMsg = getChat()[curId];
-                    if (isUserMessage(curMsg)) {
-                        void toggleFromUserFloor(curId);
-                    } else {
-                        void toggleRoundFanwai(curId);
-                    }
-                });
-            }
-            tailBtn.classList.toggle('is-active', marked);
-            const labelEl = tailBtn.querySelector('.anima-fw-tail-label');
-            if (labelEl) {
-                labelEl.textContent = marked ? '已隔离 · 回主线' : '番外隔离';
-            }
-            tailBtn.title = marked
-                ? '解除本轮番外隔离，重新纳入 Anima 主线记录'
-                : '将本轮划入番外支线，Anima 跳过此轮记忆与状态';
-        }
+    function syncTailIconButtonState(btn, marked) {
+        btn.classList.toggle('is-active', marked);
+        btn.setAttribute('aria-pressed', marked ? 'true' : 'false');
+        btn.title = marked
+            ? '已设为番外支线，点击恢复主线'
+            : '设为番外支线（Anima 跳过本轮）';
     }
 
     function cleanupTailFromElement(mesEl) {
@@ -810,8 +770,8 @@
 
         const zheyeBar = mesEl.querySelector('.zheye-floor-bar--bottom');
         if (zheyeBar) {
-            const slot = zheyeBar.querySelector(':scope > .anima-fw-inline-slot');
-            if (slot) slot.remove();
+            const btn = zheyeBar.querySelector(':scope > .anima-fw-tail-btn');
+            if (btn) btn.remove();
             zheyeBar.classList.remove('anima-fw-cohost');
         }
     }
@@ -827,13 +787,16 @@
         const msg = chat[idx];
         if (!msg || isSystemMessage(msg)) return;
 
-        const isUser = isUserMessage(msg);
         const marked = isFloorFanwai(idx);
         const settings = getGlobalSettings();
 
         mesEl.classList.toggle('anima-fw-marked', marked);
 
-        // --- A. 头部按钮：User 与 Char 楼层的 .mes_buttons 内均挂载 ---
+        // 清理旧版可能残留的文字徽章
+        const legacyPill = mesEl.querySelector('.anima-fw-user-pill');
+        if (legacyPill) legacyPill.remove();
+
+        // --- A. 头部小分支图标（User 与 Char 均挂载，无框无字） ---
         const btnBox = mesEl.querySelector('.mes_buttons');
         if (btnBox) {
             let headBtn = btnBox.querySelector('.anima-fw-floor-btn');
@@ -864,46 +827,15 @@
             }
             headBtn.classList.toggle('is-active', marked);
             headBtn.title = marked
-                ? '移出番外支线，重新纳入主线记录'
-                : '将本轮划入番外支线（Anima 跳过记录）';
+                ? '已设为番外支线，点击恢复主线'
+                : '设为番外支线（Anima 跳过本轮）';
         }
 
-        // --- B. User 名字旁微型支线印记（仅标记时显示） ---
-        if (isUser) {
-            const nameBox =
-                mesEl.querySelector('.ch_name .flex-container') ||
-                mesEl.querySelector('.name_text')?.parentElement;
-            let pill = mesEl.querySelector('.anima-fw-user-pill');
-
-            if (marked) {
-                if (!pill && nameBox) {
-                    pill = document.createElement('span');
-                    pill.className = 'anima-fw-user-pill';
-                    pill.title = '本轮已隔离为番外支线，点击解除';
-                    pill.innerHTML = `${BRANCH_SVG}<span>番外</span>`;
-                    pill.addEventListener('click', (e) => {
-                        e.stopPropagation();
-                        const curId = Number(pill.closest('.mes')?.getAttribute('mesid'));
-                        if (Number.isInteger(curId) && curId > 0) {
-                            void toggleFromUserFloor(curId);
-                        }
-                    });
-                    nameBox.appendChild(pill);
-                }
-            } else if (pill) {
-                pill.remove();
-            }
-        }
-
-        // --- C. 尾部控件：若存在「折页」底栏且开启合并，则直接共处一行；否则独立挂于楼底 ---
+        // --- B. 尾部纯小分支图标（与「折页」底栏直接同行并排，无外层套框、无文字） ---
         const mesBlock = mesEl.querySelector('.mes_block');
         if (!mesBlock) return;
 
-        const shouldShowTail =
-            settings.show_tail_button !== false ||
-            (marked && !isUser && settings.show_banner !== false);
-
-        if (!shouldShowTail) {
+        if (settings.show_tail_button === false) {
             cleanupTailFromElement(mesEl);
             return;
         }
@@ -913,26 +845,23 @@
             : null;
 
         if (zheyeBar) {
-            // 与「折页」底栏同排融合：移除独立行容器，把本插件槽位放入 .zheye-floor-bar--bottom 左侧
             const ownTail = mesEl.querySelector('.anima-fw-tail');
             if (ownTail) ownTail.remove();
 
             zheyeBar.classList.add('anima-fw-cohost');
-            let slot = zheyeBar.querySelector(':scope > .anima-fw-inline-slot');
-            if (!slot) {
-                slot = document.createElement('span');
-                slot.className = 'anima-fw-inline-slot';
-                zheyeBar.insertBefore(slot, zheyeBar.firstChild);
-            } else if (zheyeBar.firstElementChild !== slot) {
-                zheyeBar.insertBefore(slot, zheyeBar.firstChild);
+            let tailBtn = zheyeBar.querySelector(':scope > .anima-fw-tail-btn');
+            if (!tailBtn) {
+                tailBtn = createTailIconButton();
+                zheyeBar.insertBefore(tailBtn, zheyeBar.firstChild);
+            } else if (zheyeBar.firstElementChild !== tailBtn) {
+                zheyeBar.insertBefore(tailBtn, zheyeBar.firstChild);
             }
-            buildTailSlotContent(slot, idx, isUser, marked, settings, chat);
+            syncTailIconButtonState(tailBtn, marked);
         } else {
-            // 清理此前若合并进折页底栏的残留（例如用户关掉了同排合并开关）
             const existingZheye = mesEl.querySelector('.zheye-floor-bar--bottom');
             if (existingZheye) {
-                const oldSlot = existingZheye.querySelector(':scope > .anima-fw-inline-slot');
-                if (oldSlot) oldSlot.remove();
+                const oldBtn = existingZheye.querySelector(':scope > .anima-fw-tail-btn');
+                if (oldBtn) oldBtn.remove();
                 existingZheye.classList.remove('anima-fw-cohost');
             }
 
@@ -945,14 +874,13 @@
                 mesBlock.appendChild(tailWrap);
             }
 
-            let slot = tailWrap.querySelector(':scope > .anima-fw-inline-slot');
-            if (!slot) {
-                slot = document.createElement('span');
-                slot.className = 'anima-fw-inline-slot';
+            let tailBtn = tailWrap.querySelector(':scope > .anima-fw-tail-btn');
+            if (!tailBtn) {
+                tailBtn = createTailIconButton();
                 tailWrap.innerHTML = '';
-                tailWrap.appendChild(slot);
+                tailWrap.appendChild(tailBtn);
             }
-            buildTailSlotContent(slot, idx, isUser, marked, settings, chat);
+            syncTailIconButtonState(tailBtn, marked);
         }
     }
 
@@ -983,7 +911,6 @@
 
         chatObserver = new MutationObserver((mutations) => {
             for (const m of mutations) {
-                // 跳过正文流式输出容器内部变化，保证移动端零开销
                 if (m.target instanceof Element && m.target.closest('.mes_text')) {
                     continue;
                 }
@@ -1025,7 +952,7 @@
     }
 
     // ---------------------------------------------------------
-    // 7. 扩展菜单入口与管理弹窗
+    // 7. 扩展菜单入口与无套框管理面板
     // ---------------------------------------------------------
 
     function addExtensionsMenuEntry() {
@@ -1040,7 +967,7 @@
         container.className = 'extension_container interactable';
         container.innerHTML = `
             <div id="anima-fw-menu-btn" class="list-group-item flex-container flexGap5 interactable" title="Anima 番外隔离管理">
-                <div class="fa-fw fa-solid fa-code-branch extensionsMenuExtensionButton" style="color: #7d92ca;"></div>
+                <div class="fa-fw fa-solid fa-code-branch extensionsMenuExtensionButton" style="color: #8fa4db;"></div>
                 <span>Anima 番外隔离</span>
             </div>
         `;
@@ -1121,14 +1048,14 @@
         rounds.sort((a, b) => b.id - a.id);
 
         const listHtml = rounds.length === 0
-            ? `<div class="afw-desc" style="text-align:center; padding:12px 0;">当前聊天暂无已隔离的番外支线</div>`
+            ? `<div class="afw-desc" style="padding:10px 0;">当前聊天暂无已隔离的番外支线</div>`
             : rounds.map((r) => `
                 <div class="afw-list-item">
                     <div class="afw-list-main" data-jump="${r.id}" title="定位至该楼层">
                         <div class="afw-list-title">${escapeHtml(r.label)}</div>
                         <div class="afw-list-snippet">${escapeHtml(r.snippet || '(空内容)')}</div>
                     </div>
-                    <button type="button" class="afw-btn" data-restore-type="${r.type}" data-restore-id="${r.id}">回主线</button>
+                    <button type="button" class="afw-link-btn" data-restore-type="${r.type}" data-restore-id="${r.id}">回主线</button>
                 </div>
             `).join('');
 
@@ -1140,84 +1067,74 @@
         `;
 
         body.innerHTML = `
-            <div class="afw-section-label">当前会话</div>
-            <div class="afw-card">
+            <section class="afw-section">
+                <div class="afw-section-head">
+                    <span class="afw-section-label">当前会话</span>
+                </div>
                 <div class="afw-row">
                     <div class="afw-row-label">
-                        <span class="afw-row-title">连续番外隔离</span>
-                        <span class="afw-desc">开启后新对话自动归入番外支线；关闭后照常计入主线记忆与状态</span>
+                        <span class="afw-row-title">连续番外模式</span>
+                        <span class="afw-desc">开启后新对话自动归入支线；关闭后照常计入主线记忆与状态</span>
                     </div>
-                    <button type="button" id="afw-modal-toggle-mode" class="afw-btn ${modeOn ? 'afw-btn-primary' : ''}">
-                        ${modeOn ? '番外隔离中' : '番外模式'}
-                    </button>
+                    ${renderSwitch('afw-modal-toggle-mode', modeOn)}
                 </div>
-            </div>
+            </section>
 
-            <div class="afw-section-label">界面与排版</div>
-            <div class="afw-card">
+            <section class="afw-section">
+                <div class="afw-section-head">
+                    <span class="afw-section-label">界面显示</span>
+                </div>
                 <div class="afw-row">
                     <div class="afw-row-label">
                         <span class="afw-row-title">快速回复栏快捷开关</span>
-                        <span class="afw-desc">在输入框上方显示「番外模式」胶囊按钮</span>
+                        <span class="afw-desc">在输入框上方显示「番外」快捷切换</span>
                     </div>
                     ${renderSwitch('afw-modal-show-qr', settings.show_qr_button !== false)}
                 </div>
-                <div class="afw-divider"></div>
                 <div class="afw-row">
                     <div class="afw-row-label">
-                        <span class="afw-row-title">楼层底部显示尾部按钮</span>
-                        <span class="afw-desc">User 与 Char 头尾双触点，读完长回复无需翻回楼顶</span>
+                        <span class="afw-row-title">楼层底部小分支图标</span>
+                        <span class="afw-desc">User 与 Char 头尾双触点，读完长回复不用翻回楼顶</span>
                     </div>
                     ${renderSwitch('afw-modal-show-tail', settings.show_tail_button !== false)}
                 </div>
-                <div class="afw-divider"></div>
                 <div class="afw-row">
                     <div class="afw-row-label">
-                        <span class="afw-row-title">与「折页」楼底按钮同排合并</span>
-                        <span class="afw-desc">同时启用折页插件时自动合并至同一行，不占两行高度</span>
+                        <span class="afw-row-title">与「折页」楼底同排合并</span>
+                        <span class="afw-desc">同时开启折页时合并至同一行，不占两行高度</span>
                     </div>
                     ${renderSwitch('afw-modal-merge-zheye', settings.merge_with_zheye !== false)}
                 </div>
-                <div class="afw-divider"></div>
-                <div class="afw-row">
-                    <div class="afw-row-label">
-                        <span class="afw-row-title">AI 番外楼底显示支线提示条</span>
-                        <span class="afw-desc">关闭后统一使用极简胶囊按钮</span>
-                    </div>
-                    ${renderSwitch('afw-modal-show-banner', settings.show_banner !== false)}
-                </div>
-            </div>
+            </section>
 
-            <div class="afw-section-label">运行状态</div>
-            <div class="afw-card">
-                <div class="afw-row">
-                    <span class="afw-row-title">Anima 拦截层</span>
-                    <span class="afw-pill-status ${hookInstalled ? 'afw-status-ok' : 'afw-status-warn'}">
+            <section class="afw-section">
+                <div class="afw-section-head">
+                    <span class="afw-section-label">运行状态</span>
+                    <span class="afw-status-inline ${hookInstalled ? 'afw-status-ok' : 'afw-status-warn'}">
                         ${hookInstalled ? '已挂载' : '等待酒馆助手'}
                     </span>
                 </div>
-                <div class="afw-desc">
-                    覆盖范围：自动/手动总结、总结预览、自动状态更新、状态基准继承、增量上下文、GC 状态清洗、RAG/BM25 检索词。
+                <div class="afw-desc" style="padding:2px 0 6px;">
+                    自动跳过：总结与预览、自动状态更新、状态基准继承、增量上下文、GC 清洗、RAG/BM25 检索词。
                 </div>
-            </div>
+            </section>
 
-            <div class="afw-section-label">已隔离支线 (${rounds.length})</div>
-            <div class="afw-card">
-                ${rounds.length > 0 ? `
-                <div class="afw-row">
-                    <span class="afw-desc">点击条目可快速跳转定位</span>
-                    <button type="button" id="afw-modal-clear-all" class="afw-btn afw-btn-danger">全部回主线</button>
-                </div>` : ''}
+            <section class="afw-section">
+                <div class="afw-section-head">
+                    <span class="afw-section-label">已隔离支线 (${rounds.length})</span>
+                    ${rounds.length > 0 ? `<button type="button" id="afw-modal-clear-all" class="afw-link-btn is-danger">全部回主线</button>` : ''}
+                </div>
                 <div class="afw-list">${listHtml}</div>
-            </div>
+            </section>
         `;
 
-        body.querySelector('#afw-modal-toggle-mode')?.addEventListener('click', () => {
+        body.querySelector('#afw-modal-toggle-mode')?.addEventListener('change', async (e) => {
             if (!ctx?.chatId) {
+                e.target.checked = false;
                 notify('请先打开一个聊天窗口', 'warning');
                 return;
             }
-            void setFanwaiMode(!isFanwaiMode());
+            await setFanwaiMode(!!e.target.checked);
         });
 
         body.querySelector('#afw-modal-show-qr')?.addEventListener('change', (e) => {
@@ -1238,14 +1155,8 @@
             renderAllVisibleFloors();
         });
 
-        body.querySelector('#afw-modal-show-banner')?.addEventListener('change', (e) => {
-            settings.show_banner = !!e.target.checked;
-            saveGlobalSettings();
-            renderAllVisibleFloors();
-        });
-
         body.querySelector('#afw-modal-clear-all')?.addEventListener('click', async () => {
-            if (!confirm('确定将当前聊天的全部番外支线解除隔离并恢复为主线吗？')) return;
+            if (!confirm('确定将当前聊天的全部番外支线恢复为主线吗？')) return;
             for (const r of rounds) {
                 if (r.type === 'round') {
                     await toggleRoundFanwai(r.id, false);
@@ -1359,7 +1270,6 @@
                 renderAllVisibleFloors();
                 ensureQrToggleMounted();
             }, 250);
-            // 二次对齐，兼容延迟挂载楼底栏的插件（如折页）
             setTimeout(() => renderAllVisibleFloors(), 900);
         };
 
@@ -1474,7 +1384,6 @@
         setupChatObserver();
         addExtensionsMenuEntry();
         renderAllVisibleFloors();
-        // 兼容启动顺序晚于本插件的同排底栏（如折页）
         setTimeout(() => renderAllVisibleFloors(), 900);
         console.log(LOG_PREFIX, `插件已启动 v${VERSION}`);
     }
