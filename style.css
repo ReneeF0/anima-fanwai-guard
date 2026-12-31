@@ -1,5 +1,5 @@
 /* =========================================================
- * Anima 番外隔离 (Anima Side-Story Guard) v1.3.0
+ * Anima 番外隔离 (Anima Side-Story Guard) v1.3.1
  * 极简无框设计：楼层内纯小分支图标、零多余文字、零框套框
  * 无重毛玻璃着色器（移动端零发热），自动适配深浅色主题与「折页」同排合并
  * ========================================================= */
@@ -203,25 +203,42 @@
  * 5. 极简无套框管理面板（单层通透底板 + 发丝分隔线）
  * --------------------------------------------------------- */
 #anima-fw-modal-mask {
-    position: fixed;
-    inset: 0;
-    z-index: 99990;
-    background: rgba(10, 12, 18, 0.44);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    box-sizing: border-box;
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    min-height: 100vh !important;
+    min-height: 100dvh !important;
+    max-height: none !important;
+    margin: 0 !important;
+    transform: none !important;
+    z-index: 2147483000 !important;
+    background: rgba(10, 12, 18, 0.44) !important;
+    display: flex !important;
+    align-items: flex-start !important;
+    justify-content: center !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+    box-sizing: border-box !important;
+    font-family: var(--mainFontFamily, -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif);
 }
 
 #anima-fw-modal-mask.afw-hidden {
-    display: none;
+    display: none !important;
 }
 
 .afw-modal {
+    position: relative !important;
     width: 100%;
     max-width: 410px;
-    max-height: 82vh;
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    margin: auto !important;
     display: flex;
     flex-direction: column;
     border-radius: 16px;
@@ -230,6 +247,7 @@
     color: var(--afw-text);
     box-shadow: 0 18px 44px rgba(0, 0, 0, 0.34);
     overflow: hidden;
+    flex-shrink: 0;
 }
 
 .afw-modal-head {
@@ -238,6 +256,7 @@
     justify-content: space-between;
     padding: 15px 20px 13px;
     border-bottom: 1px solid var(--afw-hairline);
+    flex-shrink: 0;
 }
 
 .afw-modal-title-wrap {
@@ -295,7 +314,10 @@
 
 .afw-modal-body {
     padding: 6px 20px 18px;
+    flex: 1 1 auto;
+    min-height: 0;
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
     display: flex;
     flex-direction: column;
     font-size: 13px;

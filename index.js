@@ -1,5 +1,5 @@
 /**
- * Anima 番外隔离 (Anima Side-Story Guard) v1.3.0
+ * Anima 番外隔离 (Anima Side-Story Guard) v1.3.1
  *
  * 核心能力（完全独立插件，不改动 Anima 任何源码文件）：
  * 1. 每层 User 楼与 Char 楼的「头（顶部操作区）」和「尾（楼层底端）」均仅放一枚极简小分支图标：
@@ -20,7 +20,7 @@
     if (window.__ANIMA_FANWAI_GUARD_LOADED__) return;
     window.__ANIMA_FANWAI_GUARD_LOADED__ = true;
 
-    const VERSION = '1.3.0';
+    const VERSION = '1.3.1';
     const LOG_PREFIX = '[Anima 番外隔离]';
     const EXTRA_FLAG = 'anima_fanwai';
     const EXTRA_BACKUP = 'anima_fanwai_backup';
@@ -975,9 +975,54 @@
         menu.appendChild(container);
     }
 
+    let modalViewportBound = false;
+
+    function syncModalViewport(mask) {
+        if (!mask || mask.classList.contains('afw-hidden')) return;
+
+        // 同步 body 上的主题变量，防止挂载到 html 后丢失自定义主题配色
+        if (document.body) {
+            const bodyStyle = window.getComputedStyle(document.body);
+            const varsToMirror = [
+                '--SmartThemeBodyColor',
+                '--SmartThemeEmColor',
+                '--SmartThemeBlurTintColor',
+                '--SmartThemeBorderColor',
+                '--mainFontFamily',
+            ];
+            for (const v of varsToMirror) {
+                const val = bodyStyle.getPropertyValue(v).trim();
+                if (val) mask.style.setProperty(v, val);
+            }
+        }
+
+        // 用真实可视视口高度锁死遮罩与弹窗上限，兼容安卓 Chrome 地址栏与各类魔改主题
+        const vv = window.visualViewport;
+        const vh = Math.round(vv?.height || window.innerHeight || 0);
+        const vw = Math.round(vv?.width || window.innerWidth || 0);
+        if (vh > 0) {
+            mask.style.setProperty('height', `${vh}px`, 'important');
+            mask.style.setProperty('min-height', `${vh}px`, 'important');
+            const modalEl = mask.querySelector('.afw-modal');
+            if (modalEl) {
+                modalEl.style.maxHeight = `${Math.max(240, vh - 32)}px`;
+            }
+        }
+        if (vw > 0) {
+            mask.style.setProperty('width', `${vw}px`, 'important');
+        }
+    }
+
     function ensureModalDOM() {
         let mask = document.getElementById('anima-fw-modal-mask');
-        if (mask) return mask;
+        const host = document.documentElement || document.body;
+
+        if (mask) {
+            if (host && mask.parentElement !== host) {
+                host.appendChild(mask);
+            }
+            return mask;
+        }
 
         mask = document.createElement('div');
         mask.id = 'anima-fw-modal-mask';
@@ -1002,7 +1047,34 @@
         mask.querySelector('.afw-modal-close').addEventListener('click', () => {
             mask.classList.add('afw-hidden');
         });
-        document.body.appendChild(mask);
+
+        // 挂载到 html 根节点，避免部分酒馆主题在 body 上设置 transform / filter / 固定小高度导致 fixed 弹窗错位截断
+        if (host) {
+            host.appendChild(mask);
+        }
+
+        if (!modalViewportBound) {
+            modalViewportBound = true;
+            const onViewportChange = () => {
+                const m = document.getElementById('anima-fw-modal-mask');
+                if (m && !m.classList.contains('afw-hidden')) {
+                    syncModalViewport(m);
+                }
+            };
+            window.addEventListener('resize', onViewportChange);
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener('resize', onViewportChange);
+            }
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    const m = document.getElementById('anima-fw-modal-mask');
+                    if (m && !m.classList.contains('afw-hidden')) {
+                        m.classList.add('afw-hidden');
+                    }
+                }
+            });
+        }
+
         return mask;
     }
 
@@ -1198,6 +1270,8 @@
         const mask = ensureModalDOM();
         renderModalContent();
         mask.classList.remove('afw-hidden');
+        mask.scrollTop = 0;
+        syncModalViewport(mask);
     }
 
     function refreshModalIfOpen() {
